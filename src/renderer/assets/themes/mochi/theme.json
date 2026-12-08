@@ -1,0 +1,51 @@
+{
+  "id": "mochi",
+  "order": 1,
+  "name": "星澈 · 清理特工",
+  "tagline": "银灰冰蓝挑染碎短发 × 黑色科技立领夹克的原创 Q 版帅气清理特工",
+  "accentColor": "#3C8CE7",
+  "version": "6.0.0",
+  "renderer": "sprite",
+  "states": {
+    "idle": {
+      "frames": ["idle.png"],
+      "motion": "idle",
+      "speech": "我是星澈。点「开始扫描」，我立刻进入白名单目录帮你排查旧临时缓存，绝不误碰重要文件。"
+    },
+    "scanning": {
+      "frames": ["scanning.png", "idle.png"],
+      "motion": "scanning",
+      "speech": "正在高速侦察白名单缓存目录，系统程序、个人文档与工程备份已全程锁定保护。"
+    },
+    "confirm": {
+      "frames": ["idle.png"],
+      "motion": "confirm",
+      "speech": "扫描完毕，已按安全等级分类整理好。你核对勾选清单确认后，我立刻高速送进 Windows 回收站。"
+    },
+    "cleaning": {
+      "frames": ["cheer.png", "idle.png"],
+      "motion": "cleaning",
+      "speech": "批量回收站引擎全速运转中！右边 3D 舞台已切入热舞助兴，我在这边给你打 Call 护航。"
+    },
+    "success": {
+      "frames": ["cheer.png", "idle.png"],
+      "motion": "success",
+      "speech": "任务漂亮完成！选中项已全部安全移入 Windows 回收站，随时可无损还原 ✨"
+    },
+    "empty": {
+      "frames": ["idle.png"],
+      "motion": "empty",
+      "speech": "非常干净，当前白名单目录里没有多余的待清理临时文件。"
+    },
+    "partial_fail": {
+      "frames": ["idle.png"],
+      "motion": "partial_fail",
+      "speech": "绝大多数已移入回收站，少数正在被运行中程序占用的文件已安全保留，明细里写明了原因。"
+    },
+    "cancelled": {
+      "frames": ["idle.png"],
+      "motion": "cancelled",
+      "speech": "收到，已立即中止任务。取消前的实际处理数量已完整记录。"
+    }
+  }
+}

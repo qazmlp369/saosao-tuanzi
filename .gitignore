@@ -1,0 +1,11 @@
+node_modules/
+dist/
+out/
+.DS_Store
+Thumbs.db
+tmp-test/
+raw-sprites/
+.env
+.env.*
+*.log
+*.exe

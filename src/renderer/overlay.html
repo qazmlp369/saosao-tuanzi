@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-palette="cream" data-motion="standard">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self';"
+  />
+  <title>扫扫团子 · 萌宠桌面剧场</title>
+  <link rel="stylesheet" href="./styles/tokens.css" />
+  <link rel="stylesheet" href="./styles/overlay.css" />
+</head>
+<body>
+  <div id="overlayStage" class="overlay-stage" data-act="idle">
+    <!-- 立体可开盖探险大文件夹：背板(z=4) 与 前盖(z=9) 独立分层，零粗黑边柔光 2.5D -->
+    <div id="portalFolderBack" class="portal-layer portal-layer-back" aria-hidden="true">
+      <svg viewBox="0 0 140 112" width="132" height="106">
+        <defs>
+          <linearGradient id="ovFolderBackGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#F7C45F"/>
+            <stop offset="100%" stop-color="#DF9A36"/>
+          </linearGradient>
+        </defs>
+        <path d="M8 22 C8 13, 15 8, 24 8 L54 8 L66 20 L118 20 C127 20, 132 25, 132 34 L132 96 C132 103, 127 108, 119 108 L21 108 C13 108, 8 103, 8 96 Z"
+              fill="url(#ovFolderBackGrad)"/>
+        <rect x="16" y="28" width="108" height="70" rx="10" fill="#B5751C" opacity="0.28"/>
+      </svg>
+    </div>
+
+    <div id="portalFolder" class="portal-layer portal-layer-front" aria-hidden="true">
+      <div class="portal-fx">
+        <span class="pf-puff p1">✦</span>
+        <span class="pf-puff p2">✧</span>
+        <span class="pf-puff p3">✦</span>
+      </div>
+      <svg class="portal-front-svg" viewBox="0 0 140 112" width="132" height="106">
+        <defs>
+          <linearGradient id="ovFolderFrontGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#FFE694"/>
+            <stop offset="100%" stop-color="#F7C654"/>
+          </linearGradient>
+        </defs>
+        <path d="M6 44 L134 44 L128 97 C127 104, 122 108, 115 108 L25 108 C18 108, 13 104, 12 97 Z"
+              fill="url(#ovFolderFrontGrad)"/>
+        <path d="M16 50 L124 50" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity="0.55"/>
+      </svg>
+      <div id="portalFolderLabel" class="portal-label">Temp</div>
+    </div>
+
+    <!-- 从列表拽出 / 抱运 / 扫飞的柔光文件卡片 -->
+    <div id="folderCard" class="folder-card" aria-hidden="true">
+      <div class="folder-icon-wrap">
+        <svg viewBox="0 0 64 54" width="38" height="32">
+          <defs>
+            <linearGradient id="ovCardFBack" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#F7C562"/>
+              <stop offset="100%" stop-color="#E29E38"/>
+            </linearGradient>
+            <linearGradient id="ovCardFFront" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#FFE89E"/>
+              <stop offset="100%" stop-color="#F8C858"/>
+            </linearGradient>
+          </defs>
+          <path d="M4 12 C4 7, 8 4, 13 4 L25 4 L31 11 L52 11 C57 11, 60 14, 60 19 L60 44 C60 48, 57 51, 52 51 L12 51 C7 51, 4 48, 4 44 Z"
+                fill="url(#ovCardFBack)"/>
+          <path d="M4 20 L60 20 L60 44 C60 48, 57 51, 52 51 L12 51 C7 51, 4 48, 4 44 Z"
+                fill="url(#ovCardFFront)"/>
+        </svg>
+      </div>
+      <div class="folder-meta">
+        <div id="folderName" class="folder-name">temp-cache.tmp</div>
+        <div id="folderSize" class="folder-size">12.4 MB · 安全推荐</div>
+      </div>
+    </div>
+
+    <!-- 重要受保护目录安全护盾卡片 -->
+    <div id="shieldCard" class="shield-card" aria-hidden="true">
+      <span class="shield-badge">🛡️</span>
+      <div class="folder-meta">
+        <div id="shieldName" class="folder-name">Program Files</div>
+        <div class="shield-sub">受保护禁区 · 安全跳过</div>
+      </div>
+    </div>
+
+    <!-- 轻风弧光特效 -->
+    <div id="windFx" class="wind-fx" aria-hidden="true">
+      <svg viewBox="0 0 180 70" width="170" height="66">
+        <path d="M10 52 Q78 8 164 26" fill="none" stroke="#6EC5FF" stroke-width="6" stroke-linecap="round" opacity="0.72"/>
+        <path d="M24 62 Q92 28 156 44" fill="none" stroke="#7AE8CB" stroke-width="4" stroke-linecap="round" opacity="0.68"/>
+      </svg>
+    </div>
+
+    <!-- 原创现代 2.5D 萌宠移动舞台（由 CuteMascotRig 60fps 弹簧骨骼驱动） -->
+    <div id="petRig" class="pet-rig">
+      <div id="petBubble" class="pet-bubble">小萌宠已就位，马上帮你翻找旧临时文件～</div>
+      <div id="petMount" class="pet-mount"></div>
+    </div>
+
+    <!-- 右下角自动掀盖弹跳回收站小桶（现代 2.5D 柔光磨砂白，无粗黑边） -->
+    <div id="trashBin" class="trash-bin">
+      <div class="bin-burst" aria-hidden="true">
+        <span class="bin-star s1">✦</span>
+        <span class="bin-star s2">✦</span>
+        <span class="bin-star s3">✧</span>
+        <span class="bin-plus">+1</span>
+      </div>
+
+      <svg class="bin-svg" viewBox="0 0 110 120" width="84" height="92" aria-label="暂存回收站小桶">
+        <defs>
+          <linearGradient id="binLidGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#9BEFD8"/>
+            <stop offset="100%" stop-color="#4CC29E"/>
+          </linearGradient>
+          <linearGradient id="binBodyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#FFFFFF"/>
+            <stop offset="65%" stop-color="#EEF8F5"/>
+            <stop offset="100%" stop-color="#D7ECE6"/>
+          </linearGradient>
+          <linearGradient id="binBadgeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#56D4A9"/>
+            <stop offset="100%" stop-color="#2FA684"/>
+          </linearGradient>
+        </defs>
+        <g class="bin-lid">
+          <rect x="40" y="10" width="30" height="10" rx="5" fill="#6CD8B9"/>
+          <rect x="14" y="18" width="82" height="14" rx="7" fill="url(#binLidGrad)"/>
+          <rect x="24" y="21" width="44" height="3.2" rx="1.6" fill="#FFFFFF" opacity="0.5"/>
+        </g>
+        <g class="bin-body">
+          <path d="M22 35 L88 35 L81 104 C80 110, 75 113, 69 113 L41 113 C35 113, 30 110, 29 104 Z"
+                fill="url(#binBodyGrad)"/>
+          <path d="M24 37 L86 37" stroke="#BCE0D5" stroke-width="2" stroke-linecap="round"/>
+          <line x1="40" y1="50" x2="42" y2="96" stroke="#CBE5DC" stroke-width="3.6" stroke-linecap="round"/>
+          <line x1="55" y1="50" x2="55" y2="96" stroke="#CBE5DC" stroke-width="3.6" stroke-linecap="round"/>
+          <line x1="70" y1="50" x2="68" y2="96" stroke="#CBE5DC" stroke-width="3.6" stroke-linecap="round"/>
+          <circle cx="55" cy="73" r="15" fill="url(#binBadgeGrad)"/>
+          <text x="55" y="78" text-anchor="middle" fill="#FFFFFF" font-size="16" font-weight="700">♻</text>
+        </g>
+      </svg>
+
+      <div id="binCounter" class="bin-counter">0 项</div>
+    </div>
+
+    <!-- 底部极简悬浮毛玻璃控制胶囊 -->
+    <div id="hudDock" class="hud-dock interactive-zone">
+      <div class="hud-info">
+        <span id="hudDot" class="hud-dot"></span>
+        <span id="hudText">准备翻找临时文件…</span>
+      </div>
+      <div class="hud-actions">
+        <button id="btnHudOpenMain" class="hud-btn hud-btn-primary" type="button">查看清单</button>
+        <button id="btnHudStop" class="hud-btn" type="button" title="隐藏悬浮萌宠">隐藏</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./scripts/overlay.js"></script>
+</body>
+</html>

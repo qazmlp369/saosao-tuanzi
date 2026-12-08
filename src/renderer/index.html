@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-palette="cream" data-motion="standard">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; img-src 'self' data: blob:; connect-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline';"
+  />
+  <title>扫扫团子 — 可恢复 Windows 临时文件清理搭档</title>
+  <link rel="stylesheet" href="./styles/tokens.css" />
+  <link rel="stylesheet" href="./styles/app.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "../../node_modules/three/build/three.module.js",
+        "three/addons/": "../../node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 一体化 Windows 11 融合标题栏（Linear 风格居中模式胶囊） -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg class="icon-svg" viewBox="0 0 24 24">
+            <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/>
+            <path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z"/>
+          </svg>
+        </div>
+        <span class="brand-title">扫扫团子</span>
+        <span id="sandboxModePill" class="mode-pill hidden">测试演练</span>
+      </div>
+
+      <nav id="workspaceModeNav" class="topbar-mode-nav" aria-label="核心功能切换">
+        <button class="topbar-mode-btn active" data-mode="cache" type="button">
+          <svg class="icon-svg" viewBox="0 0 24 24">
+            <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/>
+          </svg>
+          临时缓存
+        </button>
+        <button class="topbar-mode-btn" data-mode="large" type="button">
+          <svg class="icon-svg" viewBox="0 0 24 24">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          C 盘瘦身
+          <span id="cDriveWarnBadge" class="mode-warn-dot hidden" title="C 盘空间偏紧"></span>
+        </button>
+        <button class="topbar-mode-btn" data-mode="empty" type="button">
+          <svg class="icon-svg" viewBox="0 0 24 24">
+            <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+            <line x1="9" y1="13" x2="15" y2="13"/>
+          </svg>
+          空文件夹
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button id="btnQuickDarkToggle" class="btn btn-ghost btn-icon-only" type="button" title="一键切换云境极光（浅色）/ 黑曜霓虹（深色）">
+          <svg id="themeToggleIcon" class="icon-svg" viewBox="0 0 24 24">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+        <button id="btnHistory" class="btn btn-ghost" type="button">
+          <svg class="icon-svg" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9"/>
+            <polyline points="12 7 12 12 15 14"/>
+          </svg>
+          历史 <span id="historyBadge" class="badge-count">0</span>
+        </button>
+        <button id="btnStorageSettings" class="btn btn-ghost" type="button" title="打开 Windows 系统存储设置与存储感知">
+          <svg class="icon-svg" viewBox="0 0 24 24">
+            <rect x="3" y="5" width="18" height="14" rx="3"/>
+            <line x1="3" y1="13" x2="21" y2="13"/>
+            <circle cx="17" cy="16" r="1"/>
+          </svg>
+          存储
+        </button>
+        <button id="btnThemeSettings" class="btn btn-soft btn-sm" type="button">
+          <svg class="icon-svg" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9"/>
+            <circle cx="9" cy="10" r="1.2"/>
+            <circle cx="13" cy="8.5" r="1.2"/>
+            <circle cx="15.5" cy="11.5" r="1.2"/>
+            <path d="M12 16a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2z"/>
+          </svg>
+          主题
+        </button>
+      </div>
+    </header>
+
+    <!-- Bento 主体双栏工作台 -->
+    <main class="workspace">
+      <!-- 左侧无界极光角色伴侣舱 -->
+      <aside class="mascot-sidebar">
+        <section class="mascot-card">
+          <div class="mascot-header">
+            <div class="mascot-identity">
+              <span id="mascotName" class="mascot-name">星澈 · 清理特工</span>
+              <span class="mascot-role-dot" aria-hidden="true"></span>
+            </div>
+            <span id="stateChip" class="state-chip" data-state="idle">待机中</span>
+          </div>
+
+          <div id="mascotSpeech" class="speech-bubble" role="status" aria-live="polite">
+            我是星澈。点下方按钮，我立刻进入文件夹为您安全排查临时缓存。
+          </div>
+
+          <div id="mascotStage" class="mascot-stage" data-state="idle">
+            <div class="mascot-halo" aria-hidden="true"></div>
+            <div class="mascot-floor-ring" aria-hidden="true"></div>
+            <div id="mascotActor" class="mascot-actor"></div>
+            <div class="stage-particles" aria-hidden="true">
+              <span class="particle particle-star p1">✦</span>
+              <span class="particle particle-star p2">✦</span>
+              <span class="particle particle-star p3">✧</span>
+              <span class="particle particle-dust d1">✦</span>
+              <span class="particle particle-dust d2">✧</span>
+            </div>
+          </div>
+
+          <div class="mascot-controls">
+            <button id="btnPrimaryAction" class="btn btn-primary btn-lg btn-hero-cta" type="button">
+              开始扫描
+            </button>
+            <div class="mascot-dock-bar">
+              <div id="quickCharGroup" class="pill-group" aria-label="快捷切换搭档角色">
+                <button class="pill-btn active" data-quick-char="mochi" type="button">星澈</button>
+                <button class="pill-btn" data-quick-char="yuzu" type="button">墨川</button>
+              </div>
+              <div class="mascot-dock-icons">
+                <button id="btnPickSandbox" class="btn btn-xs btn-ghost" type="button" title="指定本地测试目录安全演练">
+                  <svg class="icon-svg" viewBox="0 0 24 24">
+                    <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                  </svg>
+                  演练
+                </button>
+                <button id="btnOpenRecycleBinSide" class="btn btn-xs btn-ghost" type="button" title="打开 Windows 回收站">
+                  <svg class="icon-svg" viewBox="0 0 24 24">
+                    <polyline points="3 6 5 6 21 6"/>
+                    <path d="M8 6V4h8v2"/>
+                    <path d="M6 6l1 14h10l1-14"/>
+                  </svg>
+                  回收站
+                </button>
+              </div>
+            </div>
+            <!-- 隐藏兼容节点，动效强度统一在主题设置内调整 -->
+            <div id="quickMotionGroup" class="hidden" aria-hidden="true">
+              <button class="pill-btn active" data-quick-motion="standard" type="button">标准</button>
+              <button class="pill-btn" data-quick-motion="light" type="button">轻动</button>
+              <button class="pill-btn" data-quick-motion="static" type="button">静态</button>
+            </div>
+          </div>
+        </section>
+      </aside>
+
+      <!-- 右侧主工作区 -->
+      <section class="main-panel">
+        <!-- 紧凑磁盘条（在预览/清理/报告态出现，首页已升级为 Hero SVG 环形存储仪表盘！） -->
+        <section id="drivesSection" class="drives-section compact hidden">
+          <div class="section-head">
+            <div class="section-title">
+              <svg class="icon-svg" viewBox="0 0 24 24">
+                <rect x="3" y="4" width="18" height="16" rx="3"/>
+                <line x1="3" y1="14" x2="21" y2="14"/>
+                <circle cx="17" cy="17" r="1"/>
+              </svg>
+              磁盘空间
+            </div>
+            <button id="btnRefreshDrives" class="btn btn-xs btn-soft" type="button">刷新</button>
+          </div>
+          <div id="drivesGrid" class="drives-grid"></div>
+        </section>
+
+        <!-- 动态核心内容主卡 -->
+        <section class="stage-card">
+          <!-- 视图 1：v2.0 Apple × CleanMyMac 级 Hero 环形存储仪表盘首页 -->
+          <div id="viewHome" class="view home-view active">
+            <div id="sandboxBanner" class="sandbox-banner hidden">
+              <div>
+                <strong>测试演练模式：</strong>
+                <span id="sandboxPathText"></span>
+              </div>
+              <button id="btnClearSandbox" class="btn btn-xs" type="button">切回常规扫描</button>
+            </div>
+
+            <!-- Hero 极光玻璃环形存储仪表盘 -->
+            <div class="home-hero-cockpit">
+              <div class="hero-ring-panel">
+                <div class="donut-wrap">
+                  <svg class="donut-svg" viewBox="0 0 160 160" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="heroRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="var(--accent)"/>
+                        <stop offset="100%" stop-color="var(--accent-2)"/>
+                      </linearGradient>
+                    </defs>
+                    <circle class="donut-track" cx="80" cy="80" r="64"/>
+                    <circle id="heroDonutArc" class="donut-arc" cx="80" cy="80" r="64" stroke-dasharray="402.12" stroke-dashoffset="180"/>
+                  </svg>
+                  <div class="donut-center">
+                    <div id="heroRingFreeVal" class="donut-val">-- GB</div>
+                    <div id="heroRingSub" class="donut-sub">可用空间</div>
+                  </div>
+                </div>
+                <div id="heroDrivePills" class="hero-drive-pills"></div>
+              </div>
+
+              <div class="hero-info-panel">
+                <div class="hero-eyebrow">
+                  <span class="eyebrow-dot"></span>
+                  <span>WINDOWS 安全清理工作台</span>
+                  <button id="btnHeroRefreshDrives" class="btn-link-micro" type="button">刷新容量</button>
+                </div>
+                <h1 id="heroHeadline" class="hero-title">系统存储健康，随时可极速瘦身</h1>
+                <p id="heroSubline" class="hero-desc">
+                  普通用户只读扫描，全盘硬拦截系统、程序本体、文档下载与登录态；支持高速微批移入回收站或 24 路并发极速直删。
+                </p>
+
+                <div class="hero-trust-row">
+                  <span class="trust-chip">
+                    <svg class="icon-svg" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    4 重红线防护
+                  </span>
+                  <span class="trust-chip">
+                    <svg class="icon-svg" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                    回收站可随时还原
+                  </span>
+                  <span class="trust-chip">
+                    <svg class="icon-svg" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                    资源管理器实景桌宠
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="home-top-strip">
+              <div id="homeTabGroup" class="pill-group" role="tablist">
+                <button class="pill-btn active" data-home-tab="whitelist" type="button" role="tab">
+                  安全扫描白名单（7 类）
+                </button>
+                <button class="pill-btn" data-home-tab="protected" type="button" role="tab">
+                  全盘绝对保护禁区（4 类）
+                </button>
+              </div>
+              <span class="section-hint">悬停任意卡片查看完整安全说明</span>
+            </div>
+
+            <div class="home-scroll-body">
+              <div id="rulesList" class="rules-list"></div>
+              <div id="protectedZonesList" class="protected-list hidden"></div>
+            </div>
+          </div>
+
+          <!-- 视图 2：正在扫描（总量未知用循环进度条） -->
+          <div id="viewScanning" class="view progress-view">
+            <div class="progress-title">正在只读扫描白名单目录…</div>
+            <div id="scanProgressCategory" class="progress-sub">正在准备扫描规则，绝不修改任何文件</div>
+            <div class="progress-bar indeterminate" role="progressbar" aria-label="扫描进行中"></div>
+            <div class="metrics-row">
+              <div class="metric-box">
+                <div id="scanCheckedCount" class="metric-val">0</div>
+                <div class="metric-lbl">已检查项目</div>
+              </div>
+              <div class="metric-box">
+                <div id="scanMatchedCount" class="metric-val">0</div>
+                <div class="metric-lbl">发现可清理项</div>
+              </div>
+              <div class="metric-box">
+                <div id="scanMatchedBytes" class="metric-val">0 B</div>
+                <div class="metric-lbl">预计可移入大小</div>
+              </div>
+            </div>
+            <button id="btnCancelScanInline" class="btn" type="button">取消扫描</button>
+          </div>
+
+          <!-- 视图 3：全新清理预览（总览条 + 按类卡片汇总 + 按需展开 44px 单行明细） -->
+          <div id="viewPreview" class="view">
+            <div class="preview-hero">
+              <div class="preview-hero-left">
+                <span id="heroTotalSize" class="hero-total-size">0 B</span>
+                <span id="heroTotalMeta" class="hero-total-meta">共发现 0 项候选文件</span>
+              </div>
+              <div class="hero-pills">
+                <span id="heroSafePill" class="hero-stat-pill safe">安全推荐 0 B</span>
+                <span id="heroCautiousPill" class="hero-stat-pill cautious">谨慎可选 0 B</span>
+              </div>
+            </div>
+
+            <div class="preview-toolbar">
+              <div class="filter-left">
+                <div class="search-box">
+                  <svg class="icon-svg" viewBox="0 0 24 24">
+                    <circle cx="11" cy="11" r="7"/>
+                    <line x1="20" y1="20" x2="16.2" y2="16.2"/>
+                  </svg>
+                  <input id="searchInput" class="input" type="search" placeholder="搜索文件名或目录（自动展开匹配项）…" />
+                </div>
+                <select id="sortSelect" class="select" aria-label="展开明细排序方式">
+                  <option value="size-desc">类内按体积从大到小</option>
+                  <option value="size-asc">类内按体积从小到大</option>
+                  <option value="time-asc">类内按修改时间最早</option>
+                  <option value="time-desc">类内按修改时间最新</option>
+                  <option value="name-asc">类内按名称 A–Z</option>
+                </select>
+              </div>
+              <div class="filter-right">
+                <button id="btnSelectSafeOnly" class="btn btn-xs btn-soft" type="button">仅选安全推荐</button>
+                <button id="btnSelectAllItems" class="btn btn-xs btn-soft" type="button">全选</button>
+                <button id="btnClearAllItems" class="btn btn-xs btn-soft" type="button">取消全选</button>
+              </div>
+            </div>
+
+            <!-- 按类折叠手风琴卡片容器 -->
+            <div id="categoryGroupsList" class="groups-scroll"></div>
+
+            <!-- 常驻底部确认栏 -->
+            <div class="sticky-confirm-bar">
+              <div>
+                <div id="confirmSummaryMain" class="confirm-summary-main">已勾选 0 项 · 预计移入回收站 0 B</div>
+                <div class="confirm-summary-sub">确认后将安全移入 Windows 回收站，随时可还原</div>
+              </div>
+              <div style="display:flex; gap:8px;">
+                <button id="btnRescan" class="btn" type="button">重新扫描</button>
+                <button id="btnOpenConfirmModal" class="btn btn-primary" type="button" disabled>
+                  移入回收站
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 视图 4：正在清理（GitHub 开源 3D 舞蹈模型热舞舞台 + 飞升清理气泡 + 流光速率进度舱） -->
+          <div id="viewCleaning" class="view cleaning-stage-view">
+            <div id="danceStageCard" class="dance-stage-card" data-stage-theme="studio">
+              <!-- 悬浮毛玻璃控制栏（不切割 3D 视野） -->
+              <div class="dance-toolbar">
+                <div class="dance-title-group">
+                  <span class="dance-live-badge">3D LIVE</span>
+                  <span id="danceModelLabel" class="dance-model-name">桑巴女孩 Michelle</span>
+                  <span id="danceClipTag" class="dance-clip-tag">SambaDance</span>
+                </div>
+                <div class="dance-controls">
+                  <div id="dancerSwitchGroup" class="pill-group">
+                    <button class="pill-btn active" data-dancer="michelle" type="button">桑巴女孩</button>
+                    <button class="pill-btn" data-dancer="robot" type="button">律动小机</button>
+                    <button class="pill-btn" data-dancer="xbot" type="button">赛博舞者</button>
+                  </div>
+                  <button id="btnNextDanceMove" class="btn btn-xs btn-primary" type="button" title="立刻切换下一个舞蹈动作或舞台编舞">换动作</button>
+                  <button id="btnDanceMedley" class="btn btn-xs btn-soft" type="button" title="自动连跳多套动作串烧">串烧 开</button>
+                  <button id="btnDanceCamera" class="btn btn-xs btn-soft" type="button" title="自动导播电影运镜">运镜 开</button>
+                  <button id="btnDanceStageTheme" class="btn btn-xs btn-soft" type="button" title="在柔光棚拍与午夜霓虹剧场间一键切换">柔光棚拍</button>
+                  <button id="btnDanceSpeed" class="btn btn-xs btn-soft" type="button">1.0x</button>
+                  <button id="btnImportDancer" class="btn btn-xs btn-soft" type="button" title="导入您从 GitHub 下载的任意 .glb 开源舞蹈模型">导入 .glb</button>
+                  <button id="btnCloseDancePreview" class="btn btn-xs btn-soft hidden" type="button">退出试看</button>
+                </div>
+              </div>
+
+              <div id="danceCanvasMount" class="dance-canvas-mount"></div>
+
+              <!-- 舞台左下角实时已清理文件飞升气泡 -->
+              <div id="cleanFeedOverlay" class="clean-feed-overlay" aria-hidden="true"></div>
+
+              <div class="dance-footer-hint">
+                <span id="danceSourceText">来源：GitHub mrdoob/three.js 开源模型 · 鼠标左右拖动可 360° 观赏热舞</span>
+              </div>
+            </div>
+
+            <!-- 底部高密度流光动态数据进度舱 -->
+            <div id="cleanProgressDock" class="clean-progress-dock">
+              <div class="clean-progress-head">
+                <div class="clean-progress-info">
+                  <div class="clean-progress-title-row">
+                    <span id="cleanProgressTitle" class="clean-progress-title">正在批量安全复核并移入 Windows 回收站</span>
+                    <span id="cleanSpeedMetric" class="clean-live-chip speed">准备加速…</span>
+                    <span id="cleanEtaMetric" class="clean-live-chip eta">计算中…</span>
+                  </div>
+                  <div id="cleanProgressCurrent" class="clean-progress-current">正在初始化 Windows 批量回收站引擎…</div>
+                </div>
+                <div class="clean-progress-right">
+                  <div class="clean-pct-stack">
+                    <span id="cleanProgressPctBig" class="clean-pct-big">0%</span>
+                    <span id="cleanProgressText" class="clean-progress-sub">0 / 0 项</span>
+                  </div>
+                  <button id="btnCancelCleanInline" class="btn btn-xs btn-danger" type="button">取消剩余清理</button>
+                </div>
+              </div>
+
+              <div class="progress-bar progress-bar-live" style="max-width:none;" role="progressbar" aria-label="清理进度">
+                <div id="cleanProgressFill" class="progress-fill shimmer"></div>
+              </div>
+
+              <div class="clean-mini-metrics">
+                <span class="hero-stat-pill safe">已移入回收站 <strong id="cleanLiveTrashed">0</strong></span>
+                <span class="hero-stat-pill info">已移入体积 <strong id="cleanBytesMetric">0 B</strong></span>
+                <span class="hero-stat-pill cautious">已安全跳过 <strong id="cleanLiveSkipped">0</strong></span>
+                <span class="hero-stat-pill danger">处理失败 <strong id="cleanLiveFailed">0</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 视图 5：清理报告 -->
+          <div id="viewReport" class="view report-view">
+            <div class="report-hero">
+              <div>
+                <div id="reportHeadline" class="report-headline">已移入回收站 0 B</div>
+                <div id="reportNote" class="report-note">
+                  文件仍在 Windows 回收站中，方便随时还原；实际释放磁盘空间需在回收站清空或由系统存储感知处理。
+                </div>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button id="btnReportRecycleBin" class="btn btn-primary" type="button">打开 Windows 回收站</button>
+                <button id="btnReportStorage" class="btn" type="button">打开存储设置</button>
+                <button id="btnReportRescan" class="btn btn-soft" type="button">返回首页</button>
+              </div>
+            </div>
+
+            <div class="report-stats">
+              <div class="stat-card ok">
+                <div id="repTrashedCount" class="stat-num">0</div>
+                <div id="repTrashedLabel" class="stat-lbl">已移入回收站</div>
+              </div>
+              <div class="stat-card warn">
+                <div id="repSkippedCount" class="stat-num">0</div>
+                <div class="stat-lbl">已跳过（变更/链接等）</div>
+              </div>
+              <div class="stat-card err">
+                <div id="repFailedCount" class="stat-num">0</div>
+                <div class="stat-lbl">失败（占用/权限不足）</div>
+              </div>
+              <div class="stat-card">
+                <div id="repCancelledCount" class="stat-num">0</div>
+                <div class="stat-lbl">取消未处理</div>
+              </div>
+            </div>
+
+            <div class="section-head" style="margin-bottom:0;">
+              <div class="section-title">逐项处理明细</div>
+              <div class="pill-group" id="reportFilterGroup">
+                <button class="pill-btn active" data-rep-filter="issues" type="button">优先看异常/跳过</button>
+                <button class="pill-btn" data-rep-filter="all" type="button">全部明细</button>
+              </div>
+            </div>
+
+            <div id="reportListWrap" class="report-list-wrap"></div>
+          </div>
+
+          <!-- 视图 6：C 盘瘦身 & 大文件安全转存 D 盘 — Tremor Bento Storage Dashboard -->
+          <div id="viewLargeFiles" class="view dash-view">
+            <!-- 第一排：3 列等高 KPI 指标卡 -->
+            <div class="dash-kpi-grid">
+              <div id="kpiCDriveCard" class="kpi-card">
+                <div class="kpi-head">
+                  <span class="kpi-label">C 盘可用空间</span>
+                  <span id="kpiCDriveBadge" class="kpi-pill safe">健康</span>
+                </div>
+                <div id="kpiCDriveMetric" class="kpi-metric">-- GB</div>
+                <div class="kpi-bar-track">
+                  <div id="kpiCDriveBar" class="kpi-bar-fill" style="width:0%"></div>
+                </div>
+                <div id="kpiCDriveSub" class="kpi-sub">正在读取系统盘容量…</div>
+              </div>
+
+              <div class="kpi-card">
+                <div class="kpi-head">
+                  <span class="kpi-label">转存目标盘</span>
+                  <button id="btnPickTransferTarget" class="kpi-action-btn" type="button">更改</button>
+                </div>
+                <div id="kpiTargetDriveMetric" class="kpi-metric">D: -- GB</div>
+                <div id="transferTargetPathText" class="kpi-path-code" title="默认优先使用 D 盘">D:\扫扫团子_C盘转存</div>
+                <div class="kpi-sub">按来源分类存放，重名自动编号</div>
+              </div>
+
+              <div class="kpi-card">
+                <div class="kpi-head">
+                  <span class="kpi-label">C 盘大软件迁移</span>
+                  <button id="btnOpenWinApps" class="kpi-action-btn" type="button" title="打开 Windows 应用与功能">应用管理 ↗</button>
+                </div>
+                <div id="kpiAppsMetric" class="kpi-metric">Top 15</div>
+                <div class="kpi-sub" style="margin-top:6px;">
+                  已装软件绑定注册表不可硬剪，通过系统卸载后重装至 D 盘最安全。
+                </div>
+              </div>
+            </div>
+
+            <!-- 扫描前：高信息密度 Bento 2 列准备卡片（彻底消灭大片空白！） -->
+            <div id="largePreScanGrid" class="bento-two-col">
+              <div class="bento-card">
+                <div class="bento-card-head">
+                  <div>
+                    <div class="bento-card-title">排查范围与大文件阈值</div>
+                    <div class="bento-card-desc">只读扫描 C 盘个人常用目录，跳过系统与云盘占位符</div>
+                  </div>
+                </div>
+
+                <div class="scope-tag-grid">
+                  <span class="scope-tag">下载 Downloads</span>
+                  <span class="scope-tag">桌面 Desktop</span>
+                  <span class="scope-tag">文档 Documents</span>
+                  <span class="scope-tag">视频 Videos</span>
+                  <span class="scope-tag">图片 Pictures</span>
+                </div>
+
+                <div class="threshold-block">
+                  <div class="threshold-label">大文件体积阈值</div>
+                  <div id="largeThresholdSeg" class="seg-group" role="radiogroup" aria-label="大文件阈值">
+                    <button class="seg-btn" data-mb="50" type="button">≥ 50 MB</button>
+                    <button class="seg-btn active" data-mb="100" type="button">≥ 100 MB</button>
+                    <button class="seg-btn" data-mb="300" type="button">≥ 300 MB</button>
+                    <button class="seg-btn" data-mb="500" type="button">≥ 500 MB</button>
+                  </div>
+                </div>
+
+                <div class="bento-foot-hint">
+                  准备就绪 · 点击左侧 <strong>「扫描 C 盘大文件」</strong> 按钮立刻开始排查
+                </div>
+              </div>
+
+              <div class="bento-card">
+                <div class="bento-card-head">
+                  <div>
+                    <div class="bento-card-title">三步防丢跨盘转存协议</div>
+                    <div class="bento-card-desc">杜绝直接剪切中断导致大文件损坏或丢失</div>
+                  </div>
+                </div>
+
+                <ol class="protocol-steps">
+                  <li class="protocol-step">
+                    <span class="step-num">01</span>
+                    <div>
+                      <strong>目标盘流式复制</strong>
+                      <div class="step-desc">先写入临时副本，自动防重名，绝不覆盖已有文件</div>
+                    </div>
+                  </li>
+                  <li class="protocol-step">
+                    <span class="step-num">02</span>
+                    <div>
+                      <strong>严格校验字节完整</strong>
+                      <div class="step-desc">核对目标与源文件大小完全一致后才正式落盘</div>
+                    </div>
+                  </li>
+                  <li class="protocol-step">
+                    <span class="step-num">03</span>
+                    <div>
+                      <strong>原文件安全进回收站</strong>
+                      <div class="step-desc">校验无误后才移走 C 盘源文件，仍保留回收站兜底</div>
+                    </div>
+                  </li>
+                </ol>
+              </div>
+            </div>
+
+            <!-- 扫描中 / 扫描后：shadcn Data Table + Tremor BarList 结果面板 -->
+            <div id="largeResultsPanel" class="dash-results-panel hidden">
+              <div class="dash-panel-bar">
+                <div id="largeSubTabGroup" class="pill-group">
+                  <button class="pill-btn active" data-large-tab="files" type="button">
+                    个人大文件 (<span id="largeFilesCountBadge">0</span>)
+                  </button>
+                  <button class="pill-btn" data-large-tab="apps" type="button">
+                    C 盘高占用软件 (<span id="largeAppsCountBadge">0</span>)
+                  </button>
+                </div>
+
+                <div class="dash-panel-right">
+                  <div id="largeThresholdSegInline" class="seg-group seg-compact">
+                    <button class="seg-btn" data-mb="50" type="button">50M</button>
+                    <button class="seg-btn active" data-mb="100" type="button">100M</button>
+                    <button class="seg-btn" data-mb="300" type="button">300M</button>
+                    <button class="seg-btn" data-mb="500" type="button">500M</button>
+                  </div>
+                  <button id="btnBackLargeSetup" class="btn btn-xs btn-soft" type="button">概览</button>
+                </div>
+              </div>
+
+              <div id="largeScanStatusText" class="tool-status-banner hidden"></div>
+
+              <!-- 转存进度条（仅转存中显示） -->
+              <div id="largeTransferProgressBox" class="tool-progress-box hidden">
+                <div class="tool-progress-head">
+                  <span id="largeTransferProgressText">正在校验并安全转存…</span>
+                  <button id="btnCancelTransfer" class="btn btn-xs btn-danger" type="button">取消转存</button>
+                </div>
+                <div class="progress-bar" style="max-width:none;">
+                  <div id="largeTransferProgressFill" class="progress-fill shimmer"></div>
+                </div>
+              </div>
+
+              <!-- 子区 A：shadcn 风格纯白数据表 -->
+              <div id="largeFilesPane" class="data-table-card"></div>
+
+              <!-- 子区 B：Tremor BarList 体积占比排行 -->
+              <div id="largeAppsPane" class="data-table-card hidden"></div>
+
+              <!-- 底部安全转存确认条 -->
+              <div id="largeTransferBar" class="sticky-confirm-bar">
+                <div>
+                  <div id="largeSelectedSummary" class="confirm-summary-main">已勾选 0 个大文件（0 B）</div>
+                  <div class="confirm-summary-sub">复制校验一致后才将 C 盘原文件移入回收站，安全零风险</div>
+                </div>
+                <div style="display:flex; gap:8px; align-items:center;">
+                  <button id="btnSelectAllLarge" class="btn btn-xs btn-soft" type="button">全选</button>
+                  <button id="btnClearAllLarge" class="btn btn-xs btn-soft" type="button">取消全选</button>
+                  <button id="btnTrashLarge" class="btn btn-danger" type="button" disabled title="将勾选的不需要的大文件安全移入 Windows 回收站">移入回收站</button>
+                  <button id="btnExecuteTransfer" class="btn btn-primary" type="button" disabled>安全转存到目标盘</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 视图 7：空文件夹安全清理 — Bento 可点击目录卡片工作台 -->
+          <div id="viewEmptyFolders" class="view dash-view">
+            <!-- 第一排：3 列等高 KPI 卡片 -->
+            <div class="dash-kpi-grid">
+              <div class="kpi-card">
+                <div class="kpi-head">
+                  <span class="kpi-label">已选扫描目录</span>
+                  <span class="kpi-pill info">个人与自选</span>
+                </div>
+                <div id="kpiEmptyRootsMetric" class="kpi-metric">5 个</div>
+                <div class="kpi-sub">点击下方目录卡片自由勾选或添加</div>
+              </div>
+
+              <div class="kpi-card">
+                <div class="kpi-head">
+                  <span class="kpi-label">待清理空文件夹</span>
+                  <span id="kpiEmptyFoundBadge" class="kpi-pill safe">待扫描</span>
+                </div>
+                <div id="kpiEmptyFoundMetric" class="kpi-metric">0 个</div>
+                <div id="kpiEmptyFoundSub" class="kpi-sub">套娃空目录树自动折叠为顶层一项</div>
+              </div>
+
+              <div class="kpi-card">
+                <div class="kpi-head">
+                  <span class="kpi-label">安全保护底线</span>
+                  <span class="kpi-pill safe">可还原</span>
+                </div>
+                <div class="kpi-metric" style="font-size:18px;">移入回收站</div>
+                <div class="kpi-sub">自动保护系统、.git、node_modules 与软链</div>
+              </div>
+            </div>
+
+            <div id="emptyScanStatusText" class="tool-status-banner hidden"></div>
+
+            <!-- 阶段 A：3 列高颜值可点击 Bento 目录选择网格（彻底告别原生丑蓝 checkbox！） -->
+            <div id="emptySetupStage" class="dash-results-panel">
+              <div class="dash-panel-bar">
+                <div class="bento-card-title">选择要整理空文件夹的目录</div>
+                <div class="dash-panel-right">
+                  <button id="btnShowEmptyResults" class="btn btn-xs btn-soft hidden" type="button">查看上次扫描结果</button>
+                </div>
+              </div>
+              <div id="emptyRootsGrid" class="folder-card-grid"></div>
+              <div class="bento-foot-hint" style="margin-top:auto;">
+                勾选完成后，点击左侧 <strong>「扫描空文件夹」</strong> 按钮开始只读排查（清理前还会实时二次复核确认依然为空）
+              </div>
+            </div>
+
+            <!-- 阶段 B：扫描后空文件夹清理清单 -->
+            <div id="emptyResultsStage" class="dash-results-panel hidden">
+              <div class="dash-panel-bar">
+                <div id="emptyResultsHeadline" class="bento-card-title">已发现 0 个可安全清理的空文件夹</div>
+                <button id="btnBackEmptySetup" class="btn btn-xs btn-soft" type="button">调整扫描目录</button>
+              </div>
+
+              <div id="emptyFoldersList" class="data-table-card"></div>
+
+              <div class="sticky-confirm-bar">
+                <div>
+                  <div id="emptySelectedSummary" class="confirm-summary-main">已勾选 0 个空文件夹</div>
+                  <div class="confirm-summary-sub">清理前实时二次核验依然为空，再安全移入 Windows 回收站</div>
+                </div>
+                <div style="display:flex; gap:8px;">
+                  <button id="btnSelectAllEmpty" class="btn btn-xs btn-soft" type="button">全选</button>
+                  <button id="btnClearAllEmpty" class="btn btn-xs btn-soft" type="button">取消全选</button>
+                  <button id="btnExecuteEmptyClean" class="btn btn-primary" type="button" disabled>移入回收站</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <!-- 清理前二次确认弹窗（支持移入回收站 / 极速彻底删除双模式选择） -->
+  <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <div id="confirmModalTitle" class="modal-title">选择清理方式并确认</div>
+        <button class="btn btn-xs btn-soft" data-close-modal="confirmModal" type="button">关闭</button>
+      </div>
+      <div class="modal-body">
+        <div id="confirmModalSummary" style="font-weight:700;"></div>
+        <div id="confirmCategoryBreakdown" style="display:flex; flex-direction:column; gap:6px;"></div>
+
+        <div id="cleanModeGroup" class="delete-mode-grid" role="radiogroup" aria-label="选择清理方式">
+          <button class="delete-mode-card active" data-delete-mode="trash" type="button">
+            <div class="delete-mode-head">
+              <strong>移入回收站</strong>
+              <span class="kpi-pill safe">安全推荐</span>
+            </div>
+            <div class="delete-mode-desc">高速微批移入 Windows 回收站，随时可还原（释放空间需清空回收站）</div>
+          </button>
+          <button class="delete-mode-card" data-delete-mode="permanent" type="button">
+            <div class="delete-mode-head">
+              <strong>彻底永久删除</strong>
+              <span class="kpi-pill warn">极速直删</span>
+            </div>
+            <div class="delete-mode-desc">24 路并发秒删并立刻腾出 C 盘空间，<strong>不经过回收站且无法恢复</strong></div>
+          </button>
+        </div>
+
+        <div id="confirmModeSafetyBanner" class="safety-banner">
+          <svg class="icon-svg" style="color:var(--accent); width:18px; height:18px;" viewBox="0 0 24 24">
+            <polyline points="3 6 5 6 21 6"/>
+            <path d="M8 6V4h8v2"/>
+            <path d="M6 6l1 14h10l1-14"/>
+          </svg>
+          <div id="confirmModeSafetyText">
+            <strong>可恢复保障：</strong>这些文件将批量移入 <strong>Windows 回收站</strong> 而非永久删除。执行前会逐项复核是否被修改、占用或经过目录联接。
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" data-close-modal="confirmModal" type="button">再看看</button>
+        <button id="btnConfirmCleanExecute" class="btn btn-primary" type="button">确认移入回收站</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 角色与主题设置弹窗 -->
+  <div id="settingsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal modal-lg">
+      <div class="modal-head">
+        <div id="settingsModalTitle" class="modal-title">角色与主题设置</div>
+        <button class="btn btn-xs btn-soft" data-close-modal="settingsModal" type="button">完成</button>
+      </div>
+      <div class="modal-body">
+        <div>
+          <div class="setting-block-title">1. 选择原创 Q 版帅气清理搭档</div>
+          <div id="characterChoices" class="character-grid"></div>
+        </div>
+
+        <div>
+          <div class="setting-block-title">2. 独立切换界面配色</div>
+          <div id="paletteChoices" class="palette-grid">
+            <button class="palette-card" data-palette-opt="cream" type="button">
+              <div class="swatch-dots">
+                <span class="swatch-dot" style="background:#F1F4FA"></span>
+                <span class="swatch-dot" style="background:#2563EB"></span>
+                <span class="swatch-dot" style="background:#06B6D4"></span>
+              </div>
+              云境极光
+            </button>
+            <button class="palette-card" data-palette-opt="night" type="button">
+              <div class="swatch-dots">
+                <span class="swatch-dot" style="background:#090C12"></span>
+                <span class="swatch-dot" style="background:#38BDF8"></span>
+                <span class="swatch-dot" style="background:#8B5CF6"></span>
+              </div>
+              黑曜霓虹
+            </button>
+            <button class="palette-card" data-palette-opt="matcha" type="button">
+              <div class="swatch-dots">
+                <span class="swatch-dot" style="background:#EFF5F3"></span>
+                <span class="swatch-dot" style="background:#0D9488"></span>
+                <span class="swatch-dot" style="background:#10B981"></span>
+              </div>
+              苍玉雅集
+            </button>
+            <button class="palette-card" data-palette-opt="peach" type="button">
+              <div class="swatch-dots">
+                <span class="swatch-dot" style="background:#F7F3F9"></span>
+                <span class="swatch-dot" style="background:#7C3AED"></span>
+                <span class="swatch-dot" style="background:#EC4899"></span>
+              </div>
+              雾樱琉璃
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="setting-block-title">3. 动效强度与系统无障碍适配</div>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+            <div id="motionChoices" class="pill-group">
+              <button class="pill-btn" data-motion-opt="standard" type="button">标准动效</button>
+              <button class="pill-btn" data-motion-opt="light" type="button">轻动效</button>
+              <button class="pill-btn" data-motion-opt="static" type="button">静态模式</button>
+            </div>
+            <span id="systemMotionHint" class="section-hint"></span>
+          </div>
+        </div>
+
+        <div>
+          <div class="setting-block-title">4. 真实资源管理器悬浮演出 & 清理 3D 热舞舞台</div>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+            <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-size:12.5px;">
+              <input id="explorerOverlayToggle" type="checkbox" checked />
+              扫描时打开系统资源管理器，让小萌宠在右侧跳进文件夹翻找并把旧文件扔进桶
+            </label>
+            <div style="display:flex; gap:6px;">
+              <button id="btnDemoOverlay" class="btn btn-xs btn-soft" type="button">试演悬浮桌宠</button>
+              <button id="btnPreviewDanceStage" class="btn btn-xs btn-primary" type="button">试看 3D 热舞舞台</button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="setting-block-title">5. 轻提示音效（默认关闭）</div>
+          <div style="display:flex; align-items:center; gap:12px;">
+            <label style="display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-size:12.5px;">
+              <input id="soundToggle" type="checkbox" />
+              开启扫描与清理完成时的轻提示音
+            </label>
+            <button id="btnTestSound" class="btn btn-xs btn-soft" type="button">试听</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="setting-block-title">6. 即时预览萌宠全部 8 个动作状态</div>
+          <div id="statePreviewBtns" class="preview-states-grid"></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-primary" data-close-modal="settingsModal" type="button">保存并关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 清理历史弹窗 -->
+  <div id="historyModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="historyModalTitle">
+    <div class="modal modal-lg">
+      <div class="modal-head">
+        <div id="historyModalTitle" class="modal-title">本地清理历史</div>
+        <div style="display:flex; gap:8px;">
+          <button id="btnClearHistory" class="btn btn-xs btn-soft" type="button">清空历史</button>
+          <button class="btn btn-xs btn-soft" data-close-modal="historyModal" type="button">关闭</button>
+        </div>
+      </div>
+      <div id="historyList" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script type="module" src="./scripts/app.js"></script>
+</body>
+</html>

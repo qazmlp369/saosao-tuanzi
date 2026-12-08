@@ -1,0 +1,89 @@
+{
+  "name": "saosao-tuanzi",
+  "version": "2.0.1",
+  "author": "扫扫团子",
+  "description": "扫扫团子 —— 带 Q 版清洁搭档的 Windows 可恢复临时文件清理助手",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests/*.test.js",
+    "build:exe": "electron-builder --win nsis dir",
+    "push:all": "git push gitee main --tags && git push origin main --tags"
+  },
+  "build": {
+    "appId": "com.saosaotuanzi.cleaner",
+    "productName": "扫扫团子",
+    "executableName": "SaoSaoTuanZi",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "extraResources": [
+      {
+        "from": "scripts/explorer-watcher.ps1",
+        "to": "scripts/explorer-watcher.ps1"
+      }
+    ],
+    "files": [
+      "src/**/*",
+      "package.json",
+      {
+        "from": "node_modules/three/build",
+        "to": "node_modules/three/build",
+        "filter": ["three.module.js", "three.core.js"]
+      },
+      {
+        "from": "node_modules/three/examples/jsm",
+        "to": "node_modules/three/examples/jsm",
+        "filter": ["**/*"]
+      },
+      "!**/*.map",
+      "!tests/**/*"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "dir",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "requestedExecutionLevel": "asInvoker"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "扫扫团子",
+      "artifactName": "${productName}_${version}_一键安装版.exe",
+      "installerLanguages": ["zh_CN"],
+      "language": "2052",
+      "runAfterFinish": true
+    }
+  },
+  "keywords": [
+    "windows",
+    "cleaner",
+    "recycle-bin",
+    "electron",
+    "mascot"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  }
+}

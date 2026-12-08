@@ -1,0 +1,51 @@
+{
+  "id": "yuzu",
+  "order": 2,
+  "name": "墨川 · 首席管家",
+  "tagline": "墨黑微卷短发 × 墨绿修身管家马甲与怀表链的原创 Q 版阳光帅气管家",
+  "accentColor": "#3C8E6B",
+  "version": "6.0.0",
+  "renderer": "sprite",
+  "states": {
+    "idle": {
+      "frames": ["idle.png"],
+      "motion": "idle",
+      "speech": "你好，我是墨川。点击「开始扫描」，由我替你把藏在各个角落里的旧缓存井井有条地整理出来。"
+    },
+    "scanning": {
+      "frames": ["scanning.png", "idle.png"],
+      "motion": "scanning",
+      "speech": "手持放大镜仔细核对白名单目录中，文档、下载、Docker 和工程文件都会稳妥绕开。"
+    },
+    "confirm": {
+      "frames": ["idle.png"],
+      "motion": "confirm",
+      "speech": "已经分门别类装箱完毕。右侧标明了「安全推荐」与「谨慎可选」，请确认后我立刻开工。"
+    },
+    "cleaning": {
+      "frames": ["cheer.png", "idle.png"],
+      "motion": "cleaning",
+      "speech": "后台正以批量回收站引擎全速清理，右侧 3D 舞伴热情助兴，稍等片刻即可焕然一新！"
+    },
+    "success": {
+      "frames": ["cheer.png", "idle.png"],
+      "motion": "success",
+      "speech": "全部整理妥当，已安稳送进 Windows 回收站。如需立即释放磁盘容量，记得清空回收站 ✨"
+    },
+    "empty": {
+      "frames": ["idle.png"],
+      "motion": "empty",
+      "speech": "一尘不染，当前白名单目录里没有任何多余的旧临时文件。"
+    },
+    "partial_fail": {
+      "frames": ["idle.png"],
+      "motion": "partial_fail",
+      "speech": "我对照清单复核过了，有少数文件正在被浏览器或系统进程占用，已安全留在原位。"
+    },
+    "cancelled": {
+      "frames": ["idle.png"],
+      "motion": "cancelled",
+      "speech": "明白，已立刻停手。取消前实际移入回收站的数量都在报告中清晰列出。"
+    }
+  }
+}

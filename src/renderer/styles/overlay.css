@@ -1,0 +1,636 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent !important;
+  font-family: "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif;
+  user-select: none;
+}
+
+.overlay-stage {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* ---------- 立体可开盖探险大文件夹（背板 z=4，钻入中的萌宠 z=6，前盖 z=9！） ---------- */
+.portal-layer {
+  position: absolute;
+  left: 34px;
+  bottom: 58px;
+  width: 132px;
+  height: 106px;
+  opacity: 0;
+  transform: scale(0.75) translateY(14px);
+  transition: opacity 0.28s ease, transform 0.34s cubic-bezier(0.22, 1.4, 0.36, 1);
+  pointer-events: none;
+}
+
+.portal-layer.show {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+}
+
+.portal-layer-back {
+  z-index: 4;
+  filter: drop-shadow(0 8px 16px rgba(45, 76, 128, 0.14));
+}
+
+.portal-layer-front {
+  z-index: 9;
+}
+
+.portal-front-svg {
+  display: block;
+  transform-origin: 66px 104px;
+  transition: transform 0.28s cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+.portal-layer-front.open .portal-front-svg {
+  transform: scaleY(0.84) skewX(-6deg) translateY(6px);
+}
+
+.portal-layer.rummage {
+  animation: folderRummage 0.42s ease-in-out infinite;
+}
+
+@keyframes folderRummage {
+  0%, 100% { transform: scale(1, 1) rotate(0deg); }
+  25% { transform: scale(1.07, 0.93) rotate(-6deg); }
+  55% { transform: scale(0.95, 1.06) rotate(6deg); }
+  80% { transform: scale(1.04, 0.96) rotate(-3deg); }
+}
+
+.portal-fx {
+  position: absolute;
+  inset: -26px 0 0 0;
+  z-index: 10;
+  opacity: 0;
+}
+
+.portal-layer.rummage .portal-fx {
+  opacity: 1;
+}
+
+.pf-puff {
+  position: absolute;
+  font-size: 15px;
+  color: #6bc4ff;
+  text-shadow: 0 2px 6px rgba(68, 146, 245, 0.25);
+}
+
+.portal-layer.rummage .pf-puff.p1 { left: 16px; top: 8px; animation: pfPop 0.65s ease-out infinite; }
+.portal-layer.rummage .pf-puff.p2 { left: 60px; top: -4px; color: #ffd452; animation: pfPop 0.65s ease-out 0.2s infinite; }
+.portal-layer.rummage .pf-puff.p3 { right: 14px; top: 10px; animation: pfPop 0.65s ease-out 0.38s infinite; }
+
+@keyframes pfPop {
+  0% { opacity: 0; transform: translateY(14px) scale(0.5); }
+  45% { opacity: 1; transform: translateY(-6px) scale(1.1); }
+  100% { opacity: 0; transform: translateY(-20px) scale(0.7); }
+}
+
+.portal-label {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  max-width: 112px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(186, 134, 42, 0.22);
+  box-shadow: 0 3px 10px rgba(130, 88, 22, 0.12);
+  color: #5c4018;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  z-index: 11;
+}
+
+/* ---------- 被拽出 / 抱运 / 抛出的柔光毛玻璃文件卡片 ---------- */
+.folder-card {
+  position: absolute;
+  left: 26px;
+  top: 122px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  max-width: 218px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(68, 132, 232, 0.18);
+  border-radius: 15px;
+  box-shadow: 0 10px 24px rgba(34, 65, 118, 0.14);
+  opacity: 0;
+  transform: translate(0, 0) scale(0.72);
+  z-index: 10;
+  will-change: transform, opacity;
+}
+
+.folder-icon-wrap {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+}
+
+.folder-meta {
+  min-width: 0;
+}
+
+.folder-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: #3f2b22;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.folder-size {
+  font-size: 11px;
+  color: #826958;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 卡片各种流畅状态 */
+.folder-card.mode-spotted {
+  opacity: 1;
+  transform: translate(0, 0) scale(1);
+  transition: transform 0.28s cubic-bezier(0.22, 1.4, 0.36, 1), opacity 0.2s ease;
+}
+
+.folder-card.mode-pulling {
+  opacity: 1;
+  animation: cardTug 0.78s cubic-bezier(0.32, 0.08, 0.24, 1) forwards;
+}
+
+.folder-card.mode-throw-arc {
+  opacity: 1;
+  animation: cardThrowArc 0.72s cubic-bezier(0.22, 0.52, 0.38, 0.96) forwards;
+}
+
+.folder-card.mode-broom-hit {
+  opacity: 1;
+  animation: cardBroomHit 0.56s cubic-bezier(0.16, 0.72, 0.3, 1) forwards;
+}
+
+.folder-card.mode-carry {
+  opacity: 1;
+  transition: transform 0.72s cubic-bezier(0.36, 0.05, 0.3, 1), opacity 0.24s ease;
+}
+
+.folder-card.mode-drop-in {
+  opacity: 0;
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.9, 0.5), opacity 0.26s ease;
+}
+
+@keyframes cardTug {
+  0% { transform: translate(0px, 0px) scale(1, 1) rotate(0deg); }
+  26% { transform: translate(24px, -4px) scale(1.1, 0.92) rotate(-5deg); }
+  48% { transform: translate(18px, 2px) scale(0.97, 1.05) rotate(3deg); }
+  76% { transform: translate(68px, -6px) scale(1.12, 0.9) rotate(-7deg); }
+  100% { transform: translate(116px, -10px) scale(1, 1) rotate(-9deg); }
+}
+
+@keyframes cardThrowArc {
+  0% {
+    transform: translate(var(--throw-start-x, 116px), var(--throw-start-y, -10px)) scale(1) rotate(-9deg);
+    opacity: 1;
+  }
+  44% {
+    transform: translate(var(--throw-mid-x, 260px), var(--throw-mid-y, -112px)) scale(0.84) rotate(178deg);
+    opacity: 1;
+  }
+  84% {
+    transform: translate(var(--throw-dx, 398px), var(--throw-dy, 36px)) scale(0.38) rotate(360deg);
+    opacity: 0.96;
+  }
+  100% {
+    transform: translate(var(--throw-dx, 398px), calc(var(--throw-dy, 36px) + 26px)) scale(0.08) rotate(420deg);
+    opacity: 0;
+  }
+}
+
+@keyframes cardBroomHit {
+  0% {
+    transform: translate(var(--throw-start-x, 90px), var(--throw-start-y, 4px)) scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  38% {
+    transform: translate(var(--throw-mid-x, 240px), calc(var(--throw-dy, 36px) - 46px)) scale(0.76, 1.15) rotate(160deg);
+    opacity: 1;
+  }
+  85% {
+    transform: translate(var(--throw-dx, 398px), var(--throw-dy, 32px)) scale(0.34) rotate(340deg);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate(var(--throw-dx, 398px), calc(var(--throw-dy, 32px) + 24px)) scale(0.08) rotate(390deg);
+    opacity: 0;
+  }
+}
+
+/* ---------- 重要受保护目录绿盾牌卡片 ---------- */
+.shield-card {
+  position: absolute;
+  left: 28px;
+  top: 120px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  max-width: 224px;
+  background: rgba(235, 250, 243, 0.97);
+  border: 2.4px solid #3da382;
+  border-radius: 14px;
+  box-shadow: 0 8px 18px rgba(61, 163, 130, 0.22);
+  opacity: 0;
+  transform: scale(0.76);
+  transition: opacity 0.26s ease, transform 0.32s cubic-bezier(0.22, 1.4, 0.36, 1);
+  z-index: 10;
+}
+
+.shield-card.show {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.shield-badge {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.shield-sub {
+  font-size: 11px;
+  font-weight: 700;
+  color: #2f8b6d;
+}
+
+/* ---------- 扫帚轻风弧光特效 ---------- */
+.wind-fx {
+  position: absolute;
+  left: 220px;
+  bottom: 108px;
+  opacity: 0;
+  transform: scale(0.6) translateX(-20px);
+  z-index: 11;
+  pointer-events: none;
+}
+
+.wind-fx.play {
+  animation: windWhoosh 0.48s ease-out forwards;
+}
+
+@keyframes windWhoosh {
+  0% { opacity: 0; transform: scale(0.65) translateX(-24px); }
+  35% { opacity: 1; transform: scale(1.04) translateX(18px); }
+  100% { opacity: 0; transform: scale(1.12) translateX(62px); }
+}
+
+/* ---------- 萌宠移动舞台（平滑 CSS 坐标过渡 + 60fps 骨骼内动） ---------- */
+.pet-rig {
+  position: absolute;
+  bottom: 48px;
+  left: 56%;
+  width: 178px;
+  height: 178px;
+  transform: translateX(-50%) scale(1);
+  transition:
+    left 0.56s cubic-bezier(0.32, 1.15, 0.52, 1),
+    bottom 0.46s cubic-bezier(0.32, 1.28, 0.52, 1),
+    transform 0.4s cubic-bezier(0.32, 1.2, 0.52, 1),
+    opacity 0.26s ease;
+  z-index: 7;
+}
+
+/* 当小萌宠“钻进立体文件夹里面”时，图层位于前盖(z=9)之后、背板(z=4)之前！ */
+.pet-rig.inside-folder {
+  z-index: 6;
+}
+
+.pet-mount {
+  width: 100%;
+  height: 100%;
+}
+
+.pet-mount .cute-rig-svg,
+.chibi-sprite-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.chibi-sprite-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: 6%;
+  width: 52%;
+  height: 10%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(46, 78, 72, 0.24) 0%, rgba(46, 78, 72, 0) 72%);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.chibi-sprite-body {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 94%;
+  will-change: transform;
+}
+
+.chibi-sprite-img,
+.chibi-part-img,
+.chibi-frame-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+  filter: drop-shadow(0 5px 10px rgba(32, 54, 78, 0.14));
+}
+
+.chibi-joint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.chibi-hip-l { z-index: 1; transform-origin: 45.05% 73.96%; }
+.chibi-knee-l { z-index: 1; transform-origin: 44.79% 84.38%; }
+.chibi-hip-r { z-index: 1; transform-origin: 54.95% 73.96%; }
+.chibi-knee-r { z-index: 1; transform-origin: 55.21% 84.38%; }
+.chibi-part-upper {
+  z-index: 2;
+  filter: drop-shadow(0 5px 10px rgba(42, 74, 88, 0.14));
+}
+.chibi-arm-l { z-index: 3; transform-origin: 42.19% 49.48%; }
+.chibi-arm-r { z-index: 3; transform-origin: 57.81% 49.48%; }
+
+.chibi-fx-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.pet-bubble {
+  position: absolute;
+  bottom: 176px;
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 148px;
+  max-width: 244px;
+  padding: 7px 13px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(14px);
+  color: #24344d;
+  border: 1px solid rgba(74, 144, 245, 0.18);
+  box-shadow: 0 10px 26px rgba(32, 66, 122, 0.13);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.42;
+  text-align: center;
+  white-space: normal;
+  z-index: 14;
+  transition: opacity 0.2s ease;
+}
+
+.pet-bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -5px;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  background: rgba(255, 255, 255, 0.95);
+  border-right: 1px solid rgba(74, 144, 245, 0.18);
+  border-bottom: 1px solid rgba(74, 144, 245, 0.18);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+/* ---------- 右下角自动掀盖弹跳回收站 ---------- */
+.trash-bin {
+  position: absolute;
+  right: 16px;
+  bottom: 52px;
+  width: 92px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 8;
+}
+
+.bin-svg {
+  overflow: visible;
+  filter: drop-shadow(0 8px 16px rgba(38, 92, 82, 0.14));
+}
+
+.bin-lid {
+  transform-origin: 86px 26px;
+  transition: transform 0.24s cubic-bezier(0.22, 1.45, 0.36, 1);
+}
+
+.trash-bin.lid-open .bin-lid {
+  transform: rotate(58deg) translate(4px, -10px);
+}
+
+.trash-bin.catch-bounce .bin-body {
+  transform-origin: 55px 112px;
+  animation: binSquash 0.44s cubic-bezier(0.22, 1.5, 0.36, 1);
+}
+
+@keyframes binSquash {
+  0% { transform: scale(1, 1); }
+  32% { transform: scale(1.18, 0.82); }
+  65% { transform: scale(0.93, 1.08); }
+  100% { transform: scale(1, 1); }
+}
+
+.bin-burst {
+  position: absolute;
+  top: -18px;
+  left: 0;
+  right: 0;
+  height: 44px;
+  pointer-events: none;
+  z-index: 14;
+}
+
+.bin-star,
+.bin-plus {
+  position: absolute;
+  opacity: 0;
+  font-weight: 800;
+}
+
+.bin-star {
+  color: #ffca45;
+  font-size: 16px;
+  text-shadow: 0 2px 6px rgba(245, 178, 34, 0.35);
+}
+
+.bin-plus {
+  left: 50%;
+  top: 4px;
+  transform: translateX(-50%);
+  color: #248f70;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(47, 166, 132, 0.25);
+  box-shadow: 0 4px 10px rgba(47, 166, 132, 0.16);
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-size: 11px;
+}
+
+.trash-bin.catch-bounce .bin-star.s1 { left: 10px; animation: burstL 0.56s ease-out; }
+.trash-bin.catch-bounce .bin-star.s2 { right: 10px; animation: burstR 0.56s ease-out; }
+.trash-bin.catch-bounce .bin-star.s3 { left: 40px; animation: burstUp 0.56s ease-out; }
+.trash-bin.catch-bounce .bin-plus { animation: plusRise 0.66s ease-out; }
+
+@keyframes burstL {
+  0% { opacity: 0; transform: translate(16px, 16px) scale(0.4); }
+  45% { opacity: 1; transform: translate(-8px, -12px) scale(1.15); }
+  100% { opacity: 0; transform: translate(-18px, -22px) scale(0.6); }
+}
+@keyframes burstR {
+  0% { opacity: 0; transform: translate(-16px, 16px) scale(0.4); }
+  45% { opacity: 1; transform: translate(10px, -14px) scale(1.15); }
+  100% { opacity: 0; transform: translate(20px, -24px) scale(0.6); }
+}
+@keyframes burstUp {
+  0% { opacity: 0; transform: translateY(14px) scale(0.4); }
+  50% { opacity: 1; transform: translateY(-18px) scale(1.1); }
+  100% { opacity: 0; transform: translateY(-30px) scale(0.6); }
+}
+@keyframes plusRise {
+  0% { opacity: 0; transform: translate(-50%, 10px) scale(0.7); }
+  35% { opacity: 1; transform: translate(-50%, -14px) scale(1.08); }
+  100% { opacity: 0; transform: translate(-50%, -30px) scale(0.95); }
+}
+
+.bin-counter {
+  margin-top: -5px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(10px);
+  color: #214053;
+  border: 1px solid rgba(56, 160, 126, 0.24);
+  font-size: 11px;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(34, 86, 74, 0.12);
+}
+
+/* ---------- 底部可交互迷你毛玻璃控制胶囊 ---------- */
+.hud-dock {
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px 6px 13px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(74, 144, 245, 0.2);
+  box-shadow: 0 10px 28px rgba(30, 62, 118, 0.14);
+  pointer-events: auto;
+  z-index: 15;
+}
+
+.hud-info {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.hud-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.hud-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.hud-btn {
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-surface-soft);
+  color: var(--text-primary);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.hud-btn:hover {
+  background: var(--bg-hover);
+}
+
+.hud-btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.hud-btn-primary:hover {
+  background: var(--accent-hover);
+}
+
+/* ---------- 静态与轻动效兼容 ---------- */
+[data-motion="static"] *,
+[data-motion="static"] *::before,
+[data-motion="static"] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+[data-motion="static"] .folder-card,
+[data-motion="static"] .portal-layer,
+[data-motion="static"] .shield-card,
+[data-motion="static"] .wind-fx {
+  display: none !important;
+}
+
+[data-motion="light"] .bin-burst,
+[data-motion="light"] .portal-fx {
+  display: none;
+}
